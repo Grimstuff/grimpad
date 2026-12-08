@@ -1412,9 +1412,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "grimdeck-core"
+version = "0.1.0"
+source = "git+https://github.com/Grimstuff/grimdeck?tag=v0.1.0#dcb3e0c71da843e0532291f27b14066361173697"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tauri",
+ "windows",
+ "winreg",
+]
+
+[[package]]
 name = "grimpad"
 version = "0.6.2"
 dependencies = [
+ "grimdeck-core",
  "serde",
  "serde_json",
  "tauri",
@@ -1424,7 +1437,6 @@ dependencies = [
  "tauri-plugin-updater",
  "tauri-plugin-window-state",
  "windows",
- "winreg",
 ]
 
 [[package]]

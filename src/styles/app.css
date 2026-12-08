@@ -1,3 +1,9 @@
+/* Monaco host should allow text selection */
+.monaco-editor,
+.monaco-editor * {
+  user-select: text;
+}
+
 .app {
   display: flex;
   flex-direction: column;

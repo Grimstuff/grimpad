@@ -6,13 +6,14 @@ import { UpdateDialog } from "./components/UpdateDialog";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { initThemeListener, useSettingsStore } from "./store/settingsStore";
-import { initSystemAccent } from "./lib/systemAccent";
+import { initSystemAccent } from "@grimdeck/kit/theme";
 import { initWheelScroll } from "./lib/wheelScroll";
 import { revealMainWindow } from "./lib/revealWindow";
 import { initSessionPersistence } from "./lib/session";
 import { initFileWatch } from "./lib/fileWatch";
 import { initSecondInstanceListener } from "./lib/extraWindows";
-import "./styles/tokens.css";
+import { startAgentBridge } from "./agent/bridge";
+import "@grimdeck/kit/tokens.css";
 import "./styles/app.css";
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
     const unsession = initSessionPersistence();
     const unwatch = initFileWatch();
     const unsecond = initSecondInstanceListener();
+    startAgentBridge();
     void revealMainWindow();
     return () => {
       untheme();
