@@ -6,13 +6,13 @@ import { UpdateDialog } from "./components/UpdateDialog";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useFileDrop } from "./hooks/useFileDrop";
 import { initThemeListener, useSettingsStore } from "./store/settingsStore";
-import { initSystemAccent } from "./lib/systemAccent";
+import { initSystemAccent } from "@grimdeck/kit/theme";
 import { initWheelScroll } from "./lib/wheelScroll";
 import { revealMainWindow } from "./lib/revealWindow";
 import { initSessionPersistence } from "./lib/session";
 import { initFileWatch } from "./lib/fileWatch";
 import { initSecondInstanceListener } from "./lib/extraWindows";
-import "./styles/tokens.css";
+import "@grimdeck/kit/tokens.css";
 import "./styles/app.css";
 
 function App() {

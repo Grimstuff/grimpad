@@ -17,6 +17,7 @@
     "postinstall": "node scripts/copy-monaco.mjs"
   },
   "dependencies": {
+    "@grimdeck/kit": "file:../../grimdeck",
     "@mdxeditor/editor": "^4.2.0",
     "@monaco-editor/react": "^4.7.0",
     "@tauri-apps/api": "^2",

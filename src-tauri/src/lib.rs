@@ -193,15 +193,6 @@ fn get_file_meta(path: String) -> Result<Option<FileMeta>, String> {
     }
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct AccentColors {
-    /// CSS hex background, e.g. "#c45c1a"
-    background: String,
-    /// Contrasting text color for the accent background
-    foreground: String,
-}
-
 fn session_file(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
         .path()
@@ -256,178 +247,10 @@ fn get_launch_paths() -> Vec<String> {
 /// Monaco treats a path that still starts with `\\` as a URI and refuses to open it.
 fn normalize_path_display(path: &std::path::Path) -> String {
     let resolved = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    strip_extended_prefix(&resolved.to_string_lossy()).replace('/', "\\")
-}
-
-fn strip_extended_prefix(s: &str) -> String {
-    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
-        return format!(r"\\{rest}");
-    }
-    if let Some(rest) = s.strip_prefix("//?/UNC/") {
-        return format!(r"\\{}", rest.replace('/', "\\"));
-    }
-    if let Some(rest) = s.strip_prefix(r"\\?\") {
-        return rest.to_string();
-    }
-    if let Some(rest) = s.strip_prefix("//?/") {
-        return rest.to_string();
-    }
-    s.to_string()
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct WheelScroll {
-    /// "lines" | "page" | "none"
-    mode: String,
-    lines: u32,
-}
-
-/// Windows "Choose how many lines to scroll each time" (Control Panel / Settings).
-#[tauri::command]
-fn get_wheel_scroll() -> WheelScroll {
-    #[cfg(windows)]
-    {
-        return read_windows_wheel_scroll();
-    }
-    #[cfg(not(windows))]
-    {
-        WheelScroll {
-            mode: "lines".into(),
-            lines: 3,
-        }
-    }
-}
-
-#[cfg(windows)]
-fn read_windows_wheel_scroll() -> WheelScroll {
-    use winreg::enums::*;
-    use winreg::RegKey;
-
-    let n = (|| -> Option<u32> {
-        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let desktop = hkcu.open_subkey("Control Panel\\Desktop").ok()?;
-        if let Ok(s) = desktop.get_value::<String, _>("WheelScrollLines") {
-            return s.parse().ok();
-        }
-        desktop.get_value::<u32, _>("WheelScrollLines").ok()
-    })()
-    .unwrap_or(3);
-
-    if n == 0 {
-        WheelScroll {
-            mode: "none".into(),
-            lines: 0,
-        }
-    } else if n == u32::MAX {
-        WheelScroll {
-            mode: "page".into(),
-            lines: 0,
-        }
-    } else {
-        WheelScroll {
-            mode: "lines".into(),
-            lines: n.min(100),
-        }
-    }
-}
-
-/// Read the Windows personalization accent color (not CSS AccentColor, which WebView often mishandles).
-#[tauri::command]
-fn get_system_accent() -> Result<AccentColors, String> {
-    #[cfg(windows)]
-    {
-        return read_windows_accent();
-    }
-    #[cfg(not(windows))]
-    {
-        Err("System accent is only implemented on Windows".into())
-    }
-}
-
-#[cfg(windows)]
-fn read_windows_accent() -> Result<AccentColors, String> {
-    use winreg::enums::*;
-    use winreg::RegKey;
-
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-
-    // Preferred: DWM AccentColor (matches Settings → Colors accent for most users)
-    // Stored as 0xAABBGGRR (Windows COLORREF-style)
-    let from_dwm = (|| -> Option<(u8, u8, u8)> {
-        let dwm = hkcu.open_subkey("Software\\Microsoft\\Windows\\DWM").ok()?;
-        let color: u32 = dwm.get_value("AccentColor").ok()?;
-        Some(abgr_to_rgb(color))
-    })();
-
-    // Fallback: Explorer AccentColorMenu
-    let from_explorer = (|| -> Option<(u8, u8, u8)> {
-        let accent = hkcu
-            .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent")
-            .ok()?;
-        let color: u32 = accent.get_value("AccentColorMenu").ok()?;
-        Some(abgr_to_rgb(color))
-    })();
-
-    // Fallback: DWM ColorizationColor
-    let from_colorization = (|| -> Option<(u8, u8, u8)> {
-        let dwm = hkcu.open_subkey("Software\\Microsoft\\Windows\\DWM").ok()?;
-        let color: u32 = dwm.get_value("ColorizationColor").ok()?;
-        Some(abgr_to_rgb(color))
-    })();
-
-    let (r, g, b) = from_dwm
-        .or(from_explorer)
-        .or(from_colorization)
-        .ok_or_else(|| "Could not read Windows accent color from registry".to_string())?;
-
-    let background = format!("#{r:02x}{g:02x}{b:02x}");
-    let foreground = if relative_luminance(r, g, b) > 0.55 {
-        "#1a1a1a".to_string()
-    } else {
-        "#ffffff".to_string()
-    };
-
-    Ok(AccentColors {
-        background,
-        foreground,
-    })
-}
-
-#[cfg(windows)]
-fn abgr_to_rgb(color: u32) -> (u8, u8, u8) {
-    // Windows registry accent is typically 0xAABBGGRR
-    let r = (color & 0xFF) as u8;
-    let g = ((color >> 8) & 0xFF) as u8;
-    let b = ((color >> 16) & 0xFF) as u8;
-    (r, g, b)
-}
-
-#[cfg(windows)]
-fn relative_luminance(r: u8, g: u8, b: u8) -> f64 {
-    fn lin(c: u8) -> f64 {
-        let s = c as f64 / 255.0;
-        if s <= 0.03928 {
-            s / 12.92
-        } else {
-            ((s + 0.055) / 1.055).powf(2.4)
-        }
-    }
-    0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    grimdeck_core::paths::normalize_path_display(&resolved).replace('/', "\\")
 }
 
 const RELEASES_URL: &str = "https://github.com/Grimstuff/grimpad/releases/latest";
-
-/// True when this exe was put in place by the NSIS installer, which leaves
-/// `uninstall.exe` beside it. The portable exe can't self-update: the updater
-/// runs the installer, which would install a second copy elsewhere.
-#[tauri::command]
-fn is_installed_copy() -> bool {
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join("uninstall.exe").is_file()))
-        .unwrap_or(false)
-}
 
 /// Portable copies get a link to the download page instead of an install.
 #[tauri::command]
@@ -496,11 +319,11 @@ pub fn run() {
             write_file_content,
             get_file_meta,
             get_launch_paths,
-            get_system_accent,
-            get_wheel_scroll,
+            grimdeck_core::theme::get_system_accent,
+            grimdeck_core::input::get_wheel_scroll,
             save_session,
             load_session,
-            is_installed_copy,
+            grimdeck_core::install::is_installed_copy,
             open_releases_page
         ])
         .run(tauri::generate_context!())
