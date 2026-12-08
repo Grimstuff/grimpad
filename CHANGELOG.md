@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added local CLI (`npm run grimpad`) and MCP stdio server (`npm run mcp`) support so approved tools and Grimdeck can list, open, read, write, save, switch, and close tabs in a running Grimpad window.
+- Unified shared theme, updater, About dialog, path handling, and release tooling onto the shared Grimdeck core lattice.
+
 ## 0.6.2
 
 - Grimpad no longer checks for updates on its own at startup. Use Check for updates in the hamburger menu.

@@ -311,6 +311,14 @@ pub fn run() {
                 if let Some(win) = app.get_webview_window("main") {
                     let _ = win.set_background_color(Some(Color(0x1e, 0x1e, 0x1e, 0xff)));
                 }
+                grimdeck_core::agent::start_agent_server(
+                    app.handle().clone(),
+                    grimdeck_core::agent::AgentConfig::new(
+                        "grimpad",
+                        "Grimpad",
+                        env!("CARGO_PKG_VERSION"),
+                    ),
+                );
             }
             Ok(())
         })
@@ -324,8 +332,15 @@ pub fn run() {
             save_session,
             load_session,
             grimdeck_core::install::is_installed_copy,
+            grimdeck_core::agent::agent_reply,
+            grimdeck_core::agent::agent_heartbeat,
             open_releases_page
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                grimdeck_core::agent::clear_agent_file();
+            }
+        });
 }

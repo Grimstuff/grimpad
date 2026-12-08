@@ -12,6 +12,7 @@ import { revealMainWindow } from "./lib/revealWindow";
 import { initSessionPersistence } from "./lib/session";
 import { initFileWatch } from "./lib/fileWatch";
 import { initSecondInstanceListener } from "./lib/extraWindows";
+import { startAgentBridge } from "./agent/bridge";
 import "@grimdeck/kit/tokens.css";
 import "./styles/app.css";
 
@@ -28,6 +29,7 @@ function App() {
     const unsession = initSessionPersistence();
     const unwatch = initFileWatch();
     const unsecond = initSecondInstanceListener();
+    startAgentBridge();
     void revealMainWindow();
     return () => {
       untheme();
